@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #F4F3F0; }
+a { color: inherit; text-decoration: none; }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.13); border-radius: 99px; }
+.sb::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.11); }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</helmet>
+
+<div style="display:flex; height:100vh; font-family:'Inter',system-ui,sans-serif; background:#F4F3F0; overflow:hidden;">
+
+  <!-- SIDEBAR -->
+  <div style="width:222px; background:#17161A; display:flex; flex-direction:column; flex-shrink:0; user-select:none;">
+
+    <!-- Logo -->
+    <div style="padding:20px 14px 14px; display:flex; align-items:center; gap:9px;">
+      <div style="width:27px; height:27px; background:#E06B3A; border-radius:7px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <svg viewBox="0 0 20 20" width="12" height="12"><polygon points="7,4 16,10 7,16" fill="white"></polygon></svg>
+      </div>
+      <span style="color:#F0EDE8; font-size:15px; font-weight:600; letter-spacing:-0.4px;">Channels</span>
+    </div>
+
+    <!-- Primary nav -->
+    <div style="padding:0 8px; display:flex; flex-direction:column; gap:1px;">
+      <div style="{{ feedNavStyle }}" onClick="{{ setFeedView }}">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+        <span style="flex:1;">Inbox</span>
+        <sc-if value="{{ showUnplayedBadge }}" hint-placeholder-val="{{ true }}">
+          <span style="background:#E06B3A; color:#fff; font-size:10px; font-weight:600; padding:1px 7px; border-radius:99px; min-width:20px; text-align:center;">{{ totalUnplayed }}</span>
+        </sc-if>
+      </div>
+      <div style="{{ queueNavStyle }}" onClick="{{ setQueueView }}">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none"><rect x="2" y="4" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.8"></rect><polygon points="7,8 13,11 7,14" fill="currentColor"></polygon></svg>
+        <span style="flex:1;">Queue</span>
+        <sc-if value="{{ showQueueBadge }}" hint-placeholder-val="{{ true }}">
+          <span style="background:rgba(255,255,255,0.1); color:#C0BDB8; font-size:10px; font-weight:600; padding:1px 7px; border-radius:99px;">{{ queueCount }}</span>
+        </sc-if>
+      </div>
+      <div style="{{ channelsNavStyle }}" onClick="{{ setChannelsView }}">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none"><rect x="2" y="2" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"></rect><rect x="11" y="2" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"></rect><rect x="2" y="11" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"></rect><rect x="11" y="11" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"></rect></svg>
+        <span>Channels</span>
+      </div>
+    </div>
+
+    <!-- Divider -->
+    <div style="height:1px; background:rgba(255,255,255,0.07); margin:12px 14px 8px;"></div>
+
+    <!-- Channel list -->
+    <div class="sb" style="flex:1; overflow-y:auto; padding:0 8px 8px;">
+      <sc-for list="{{ sidebarItems }}" as="item" hint-placeholder-count="11">
+        <sc-if value="{{ item.isGroup }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:8px 8px 4px; font-size:10px; letter-spacing:0.07em; text-transform:uppercase; color:#4E4B47; font-weight:600;">{{ item.name }}</div>
+        </sc-if>
+        <sc-if value="{{ item.isChannel }}" hint-placeholder-val="{{ true }}">
+          <div style="{{ item.itemStyle }}" onClick="{{ item.onSelect }}">
+            <div style="{{ item.dotStyle }}"></div>
+            <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px;">{{ item.name }}</span>
+            <sc-if value="{{ item.showBadge }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:10px; color:#706D68; font-weight:600;">{{ item.unplayed }}</span>
+            </sc-if>
+          </div>
+        </sc-if>
+      </sc-for>
+    </div>
+
+    <!-- Add channel -->
+    <div style="padding:10px 8px 16px;">
+      <div style="padding:7px 10px; border-radius:6px; background:rgba(255,255,255,0.05); color:#908D88; font-size:13px; cursor:pointer; display:flex; align-items:center; gap:7px;" onClick="{{ setAddView }}">
+        <span style="color:#E06B3A; font-size:16px; line-height:1;">+</span>
+        <span>Add Channel</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN AREA -->
+  <div style="flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0;">
+
+    <!-- ===== FEED ===== -->
+    <sc-if value="{{ showFeed }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex; flex-direction:column; height:100%;">
+        <!-- Header -->
+        <div style="padding:13px 20px 11px; display:flex; align-items:center; gap:10px; background:#F4F3F0; border-bottom:1px solid #E0DDD8; flex-shrink:0;">
+          <sc-if value="{{ hasSelectedChannel }}" hint-placeholder-val="{{ false }}">
+            <span style="font-size:13px; color:#9A9790; cursor:pointer;" onClick="{{ clearChannel }}">← All</span>
+          </sc-if>
+          <h1 style="font-size:16px; font-weight:600; color:#1A1917; letter-spacing:-0.3px;">{{ feedHeader }}</h1>
+          <div style="margin-left:auto; display:flex; align-items:center; gap:1px; background:#E0DDD8; border-radius:6px; padding:2px;">
+            <div style="{{ filterUnplayedStyle }}" onClick="{{ setFilterUnplayed }}">Unplayed</div>
+            <div style="{{ filterAllStyle }}" onClick="{{ setFilterAll }}">All</div>
+          </div>
+        </div>
+        <!-- List -->
+        <div style="flex:1; overflow-y:auto;">
+          <sc-if value="{{ emptyFeed }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:300px; gap:8px;">
+              <div style="font-size:30px; color:#C8C5C0;">✓</div>
+              <div style="font-size:14px; font-weight:500; color:#5A5850;">All caught up</div>
+              <div style="font-size:13px; color:#A09D98;">No unplayed videos in your subscriptions</div>
+              <div style="margin-top:4px; font-size:13px; color:#9A9790; cursor:pointer;" onClick="{{ setFilterAll }}">Show all videos →</div>
+            </div>
+          </sc-if>
+          <sc-for list="{{ feedVideos }}" as="v" hint-placeholder-count="6">
+            <div style="{{ v.cardStyle }}">
+              <div style="{{ v.dotStyle }}"></div>
+              <div style="{{ v.thumbStyle }}" onClick="{{ v.onPlay }}">
+                <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:28px; height:28px; background:rgba(0,0,0,0.4); border-radius:50%; display:flex; align-items:center; justify-content:center;">
+                  <svg viewBox="0 0 20 20" width="11" height="11"><polygon points="6,3 17,10 6,17" fill="white"></polygon></svg>
+                </div>
+              </div>
+              <div style="flex:1; min-width:0;">
+                <div style="{{ v.titleStyle }}" onClick="{{ v.onPlay }}">{{ v.title }}</div>
+                <div style="{{ v.metaStyle }}">
+                  <span style="{{ v.chNameStyle }}">{{ v.channel.name }}</span>
+                  <span style="color:#D0CDC8; margin:0 2px;">·</span>
+                  <span>{{ v.duration }}</span>
+                  <span style="color:#D0CDC8; margin:0 2px;">·</span>
+                  <span>{{ v.published }}</span>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0; align-items:flex-end;">
+                <button style="{{ v.queueBtnStyle }}" onClick="{{ v.onToggleQueue }}">{{ v.queueLabel }}</button>
+                <button style="{{ v.watchBtnStyle }}" onClick="{{ v.onToggleWatched }}">{{ v.watchLabel }}</button>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ===== QUEUE ===== -->
+    <sc-if value="{{ showQueueView }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; flex-direction:column; height:100%;">
+        <div style="padding:13px 20px 11px; background:#F4F3F0; border-bottom:1px solid #E0DDD8; flex-shrink:0;">
+          <h1 style="font-size:16px; font-weight:600; color:#1A1917; letter-spacing:-0.3px;">Queue</h1>
+          <div style="font-size:12px; color:#9A9790; margin-top:2px;">{{ queueCount }} videos · plays in order</div>
+        </div>
+        <div style="flex:1; overflow-y:auto;">
+          <sc-if value="{{ emptyQueue }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:300px; gap:8px;">
+              <div style="font-size:30px; color:#C8C5C0;">☰</div>
+              <div style="font-size:14px; font-weight:500; color:#5A5850;">Queue is empty</div>
+              <div style="font-size:13px; color:#A09D98;">Add videos from your Inbox to watch in order</div>
+            </div>
+          </sc-if>
+          <sc-for list="{{ queueVideos }}" as="v" hint-placeholder-count="3">
+            <div style="{{ v.cardStyle }}">
+              <div style="font-size:11px; color:#A09D98; font-weight:600; width:18px; text-align:center; flex-shrink:0;">{{ v.idx }}</div>
+              <div style="{{ v.thumbStyle }}" onClick="{{ v.onPlay }}">
+                <svg viewBox="0 0 20 20" width="11" height="11"><polygon points="6,3 17,10 6,17" fill="white"></polygon></svg>
+              </div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:13px; font-weight:500; color:#1A1917; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-bottom:3px;">{{ v.title }}</div>
+                <div style="font-size:12px; color:#8A8680;">{{ v.channel.name }} · {{ v.duration }}</div>
+                <sc-if value="{{ v.showNpBadge }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size:10px; font-weight:600; color:#E06B3A; background:#FEF0EB; padding:2px 6px; border-radius:4px; display:inline-block; margin-top:4px;">Now Playing</div>
+                </sc-if>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button style="font-size:11px; padding:4px 9px; border:1px solid #E0DDD8; border-radius:4px; background:#FFF; color:#8A8680; cursor:pointer; font-family:inherit;" onClick="{{ v.onRemove }}">Remove</button>
+                <button style="font-size:11px; padding:4px 10px; border:none; border-radius:4px; background:#1A1917; color:#FFF; cursor:pointer; font-family:inherit; font-weight:500;" onClick="{{ v.onPlay }}">Play</button>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ===== CHANNELS ===== -->
+    <sc-if value="{{ showChannels }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; flex-direction:column; height:100%;">
+        <div style="padding:13px 20px 11px; background:#F4F3F0; border-bottom:1px solid #E0DDD8; flex-shrink:0; display:flex; align-items:center;">
+          <h1 style="font-size:16px; font-weight:600; color:#1A1917; letter-spacing:-0.3px;">Channels</h1>
+          <button style="margin-left:auto; font-size:12px; padding:6px 12px; border:none; border-radius:6px; background:#1A1917; color:#FFF; cursor:pointer; font-weight:500; font-family:inherit;" onClick="{{ setAddView }}">+ Add Channel</button>
+        </div>
+        <div style="flex:1; overflow-y:auto; padding:8px 20px 20px;">
+          <sc-for list="{{ channelGridItems }}" as="item" hint-placeholder-count="11">
+            <sc-if value="{{ item.isHeader }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size:10px; letter-spacing:0.07em; text-transform:uppercase; color:#9A9790; font-weight:600; padding:16px 0 8px;">{{ item.name }}</div>
+            </sc-if>
+            <sc-if value="{{ item.isCard }}" hint-placeholder-val="{{ true }}">
+              <div style="{{ item.cardStyle }}" onClick="{{ item.onClick }}">
+                <div style="{{ item.avatarStyle }}">{{ item.initial }}</div>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:14px; font-weight:600; color:#1A1917; margin-bottom:2px;">{{ item.name }}</div>
+                  <div style="font-size:12px; color:#8A8680;">{{ item.handle }}</div>
+                </div>
+                <sc-if value="{{ item.showBadge }}" hint-placeholder-val="{{ false }}">
+                  <div style="{{ item.badgeStyle }}">{{ item.unplayed }} new</div>
+                </sc-if>
+              </div>
+            </sc-if>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ===== ADD CHANNEL ===== -->
+    <sc-if value="{{ showAdd }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; flex-direction:column; height:100%;">
+        <div style="padding:13px 20px 11px; background:#F4F3F0; border-bottom:1px solid #E0DDD8; flex-shrink:0; display:flex; align-items:center; gap:12px;">
+          <span style="font-size:13px; color:#9A9790; cursor:pointer;" onClick="{{ cancelAdd }}">← Back</span>
+          <h1 style="font-size:16px; font-weight:600; color:#1A1917; letter-spacing:-0.3px;">Add Channel</h1>
+        </div>
+        <div style="flex:1; display:flex; align-items:flex-start; justify-content:center; padding:36px 20px; overflow-y:auto;">
+          <div style="width:100%; max-width:400px;">
+
+            <!-- Input -->
+            <sc-if value="{{ showAddInput }}" hint-placeholder-val="{{ true }}">
+              <div style="background:#FFF; border-radius:10px; border:1px solid #E5E2DC; padding:24px; display:flex; flex-direction:column; gap:16px;">
+                <div>
+                  <div style="font-size:14px; font-weight:600; color:#1A1917; margin-bottom:3px;">YouTube Channel URL or Handle</div>
+                  <div style="font-size:12px; color:#8A8680; margin-bottom:10px;">Paste a channel link or @handle · no API key needed</div>
+                  <input type="text" value="{{ addUrl }}" onChange="{{ setAddUrl }}" placeholder="youtube.com/@channel" style="width:100%; padding:9px 11px; border:1px solid #E0DDD8; border-radius:6px; font-size:14px; font-family:inherit; outline:none; color:#1A1917; background:#FFF;" />
+                </div>
+                <div style="display:flex; flex-direction:column; gap:5px;">
+                  <div style="font-size:12px; color:#8A8680; display:flex; align-items:center; gap:6px;"><span style="color:#48B87A;">✓</span> Fetches public RSS feed · no authentication</div>
+                  <div style="font-size:12px; color:#8A8680; display:flex; align-items:center; gap:6px;"><span style="color:#48B87A;">✓</span> Chronological order · zero algorithm</div>
+                  <div style="font-size:12px; color:#8A8680; display:flex; align-items:center; gap:6px;"><span style="color:#48B87A;">✓</span> No Shorts · no recommendations ever</div>
+                </div>
+                <button style="padding:9px; background:#1A1917; color:#FFF; border:none; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; font-family:inherit;" onClick="{{ lookupChannel }}">Look Up Channel →</button>
+              </div>
+            </sc-if>
+
+            <!-- Loading -->
+            <sc-if value="{{ showAddLoading }}" hint-placeholder-val="{{ false }}">
+              <div style="background:#FFF; border-radius:10px; border:1px solid #E5E2DC; padding:52px 24px; display:flex; flex-direction:column; align-items:center; gap:14px;">
+                <div style="width:30px; height:30px; border:3px solid #E5E2DC; border-top-color:#E06B3A; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+                <div style="font-size:14px; color:#5A5850; font-weight:500;">Looking up channel…</div>
+                <div style="font-size:12px; color:#A09D98;">Fetching RSS feed from YouTube</div>
+              </div>
+            </sc-if>
+
+            <!-- Preview -->
+            <sc-if value="{{ showAddPreview }}" hint-placeholder-val="{{ false }}">
+              <div style="background:#FFF; border-radius:10px; border:1px solid #E5E2DC; padding:24px; display:flex; flex-direction:column; gap:16px;">
+                <div style="font-size:13px; color:#48B87A; font-weight:500; display:flex; align-items:center; gap:5px;">
+                  <span>✓</span><span>Channel found via RSS feed</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:12px; padding:12px; background:#F4F3F0; border-radius:8px;">
+                  <div style="width:44px; height:44px; background:#16A34A; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px; font-weight:700; flex-shrink:0;">P</div>
+                  <div>
+                    <div style="font-size:15px; font-weight:600; color:#1A1917;">Practical Engineering</div>
+                    <div style="font-size:12px; color:#8A8680; margin-top:2px;">@practicalengineering · 15 recent videos</div>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:13px; font-weight:500; color:#1A1917; margin-bottom:6px;">Add to group</div>
+                  <select value="{{ addGroup }}" onChange="{{ setAddGroup }}" style="width:100%; padding:8px 10px; border:1px solid #E0DDD8; border-radius:6px; font-size:14px; font-family:inherit; background:#FFF; color:#1A1917; outline:none;">
+                    <option value="Science">Science</option>
+                    <option value="Math">Math</option>
+                    <option value="General">General</option>
+                    <option value="Engineering">Engineering (new group)</option>
+                  </select>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button style="flex:1; padding:9px; border:1px solid #E0DDD8; background:#FFF; color:#3A3830; border-radius:6px; font-size:14px; cursor:pointer; font-family:inherit;" onClick="{{ cancelAdd }}">Cancel</button>
+                  <button style="flex:2; padding:9px; background:#1A1917; color:#FFF; border:none; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; font-family:inherit;" onClick="{{ confirmAdd }}">Add to Library</button>
+                </div>
+              </div>
+            </sc-if>
+
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ===== PLAYER ===== -->
+    <sc-if value="{{ showPlayer }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; height:100%; overflow:hidden;">
+        <!-- Video area -->
+        <div style="flex:1; overflow-y:auto; padding:18px 22px; display:flex; flex-direction:column; gap:14px; min-width:0;">
+          <div>
+            <span style="font-size:13px; color:#9A9790; cursor:pointer;" onClick="{{ closePlayer }}">← Back to Inbox</span>
+          </div>
+          <!-- Player embed -->
+          <iframe src="{{ npEmbedSrc }}" allowFullScreen="{{ trueVal }}" style="width:100%; aspect-ratio:16/9; border:none; border-radius:8px; background:#111;" title="Video player"></iframe>
+          <!-- Info -->
+          <div>
+            <h2 style="font-size:17px; font-weight:600; color:#1A1917; letter-spacing:-0.3px; margin-bottom:8px; line-height:1.4;">{{ npVideoTitle }}</h2>
+            <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:#7A7872;">
+              <div style="{{ npChannelAvatarStyle }}">{{ npChannelInitial }}</div>
+              <span style="font-weight:500; color:#3A3830;">{{ npChannelName }}</span>
+              <span style="color:#D0CDC8;">·</span>
+              <span>{{ npVideoDuration }}</span>
+              <span style="color:#D0CDC8;">·</span>
+              <span>{{ npVideoPublished }}</span>
+            </div>
+          </div>
+          <!-- Actions -->
+          <div style="display:flex; gap:8px;">
+            <button style="padding:7px 14px; border:1px solid #E0DDD8; border-radius:6px; font-size:13px; background:#FFF; color:#3A3830; cursor:pointer; font-family:inherit; font-weight:500;" onClick="{{ markNpWatched }}">✓ Mark Played</button>
+            <sc-if value="{{ showNpNext }}" hint-placeholder-val="{{ true }}">
+              <button style="padding:7px 14px; border:none; border-radius:6px; font-size:13px; background:#1A1917; color:#FFF; cursor:pointer; font-family:inherit; font-weight:500;" onClick="{{ playNextInQueue }}">Next in Queue →</button>
+            </sc-if>
+          </div>
+          <!-- Demo note -->
+          <div style="padding:10px 13px; background:#F0EDE8; border-radius:6px; font-size:12px; color:#7A7872; line-height:1.6;">
+            <span style="font-weight:600; color:#5A5850;">Prototype note:</span> Shows a placeholder embed. Production uses YouTube's IFrame Player API — fully sanctioned, no stream extraction. Channel RSS feeds supply all metadata; rich data (duration, views) can optionally pull from YouTube Data API v3 free tier.
+          </div>
+        </div>
+        <!-- Queue panel -->
+        <div style="width:268px; border-left:1px solid #E0DDD8; background:#F4F3F0; display:flex; flex-direction:column; flex-shrink:0; overflow:hidden;">
+          <div style="padding:14px 14px 10px; border-bottom:1px solid #E0DDD8; flex-shrink:0;">
+            <div style="font-size:13px; font-weight:600; color:#1A1917;">Up Next</div>
+            <div style="font-size:11px; color:#9A9790; margin-top:2px;">{{ queueCount }} in queue</div>
+          </div>
+          <div style="flex:1; overflow-y:auto;">
+            <sc-for list="{{ playerQueueVideos }}" as="v" hint-placeholder-count="4">
+              <div style="{{ v.cardStyle }}" onClick="{{ v.onPlay }}">
+                <div style="{{ v.thumbStyle }}">
+                  <svg viewBox="0 0 20 20" width="10" height="10"><polygon points="6,3 17,10 6,17" fill="white"></polygon></svg>
+                </div>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:12px; font-weight:500; color:#1A1917; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-bottom:2px; line-height:1.4;">{{ v.title }}</div>
+                  <div style="font-size:11px; color:#8A8680;">{{ v.channel.name }} · {{ v.duration }}</div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{
+  &quot;$preview&quot;: {&quot;width&quot;: 1200, &quot;height&quot;: 800}
+}">
+class Component extends DCLogic {
+  state = {
+    view: 'feed',
+    filter: 'unplayed',
+    selectedChannel: null,
+    nowPlaying: null,
+    addStep: 'input',
+    addUrl: '',
+    addGroup: 'General',
+    watched: new Set(['v4', 'v5', 'v8', 'v11']),
+    queue: ['v3', 'v6', 'v9'],
+    channels: [
+      { id: 'c1', name: 'Kurzgesagt', handle: '@kurzgesagt', group: 'Science', color: '#4A9BE8' },
+      { id: 'c2', name: 'Veritasium', handle: '@veritasium', group: 'Science', color: '#E8B830' },
+      { id: 'c3', name: 'SciShow', handle: '@scishow', group: 'Science', color: '#48B87A' },
+      { id: 'c4', name: 'Numberphile', handle: '@numberphile', group: 'Math', color: '#5A8FD4' },
+      { id: 'c5', name: '3Blue1Brown', handle: '@3blue1brown', group: 'Math', color: '#8B5CF6' },
+      { id: 'c6', name: 'Tom Scott', handle: '@tomscottminus', group: 'General', color: '#E85C3A' },
+      { id: 'c7', name: 'CGP Grey', handle: '@cgpgrey', group: 'General', color: '#6B7280' },
+      { id: 'c8', name: 'Wendover', handle: '@wendoverproductions', group: 'General', color: '#D97706' },
+    ],
+    videos: [
+      { id: 'v1',  channelId: 'c1', title: 'Every Black Hole Explained', duration: '11:24', published: '1h ago' },
+      { id: 'v2',  channelId: 'c5', title: 'The Most Unexpected Answer to a Counting Puzzle', duration: '17:03', published: '3h ago' },
+      { id: 'v3',  channelId: 'c6', title: 'The Biggest Mistake in the History of Paper Sizes', duration: '6:51', published: '5h ago' },
+      { id: 'v4',  channelId: 'c2', title: "Why Einstein Couldn't Figure Out Quantum Mechanics", duration: '22:17', published: '8h ago' },
+      { id: 'v5',  channelId: 'c4', title: "Ramanujan's Master Theorem", duration: '14:28', published: 'Yesterday' },
+      { id: 'v6',  channelId: 'c1', title: 'Could Nuclear Fusion Reactors Change Everything?', duration: '9:12', published: 'Yesterday' },
+      { id: 'v7',  channelId: 'c7', title: 'Rules for Rulers', duration: '19:06', published: '2 days ago' },
+      { id: 'v8',  channelId: 'c3', title: 'The Bacterium That Produces Electricity', duration: '7:43', published: '2 days ago' },
+      { id: 'v9',  channelId: 'c8', title: 'The Geography of Airline Profits', duration: '12:34', published: '3 days ago' },
+      { id: 'v10', channelId: 'c2', title: 'The Illusion Only Some People Can See', duration: '16:02', published: '3 days ago' },
+      { id: 'v11', channelId: 'c5', title: "Hilbert's Curve: Is Infinite Math Useful?", duration: '13:47', published: '4 days ago' },
+      { id: 'v12', channelId: 'c6', title: 'This Country Should Not Exist', duration: '8:29', published: '5 days ago' },
+    ],
+  };
+
+  renderVals() {
+    const s = this.state;
+
+    const chMap = {};
+    s.channels.forEach(c => { chMap[c.id] = c; });
+
+    const isWatched = id => s.watched.has(id);
+    const isQueued  = id => s.queue.includes(id);
+
+    const unplayedMap = {};
+    s.channels.forEach(c => {
+      unplayedMap[c.id] = s.videos.filter(v => v.channelId === c.id && !isWatched(v.id)).length;
+    });
+    const totalUnplayed = s.videos.filter(v => !isWatched(v.id)).length;
+    const queueCount    = s.queue.length;
+
+    // Now playing
+    const npVideo   = s.nowPlaying ? s.videos.find(v => v.id === s.nowPlaying) : null;
+    const npChannel = npVideo ? chMap[npVideo.channelId] : null;
+    const npQueueIdx = s.queue.indexOf(s.nowPlaying);
+    const npNextId  = (npQueueIdx >= 0 && npQueueIdx < s.queue.length - 1) ? s.queue[npQueueIdx + 1] : null;
+
+    // View flags
+    const showFeed      = s.view === 'feed';
+    const showQueueView = s.view === 'queue';
+    const showChannels  = s.view === 'channels';
+    const showAdd       = s.view === 'add';
+    const showPlayer    = s.view === 'player';
+
+    // Nav styles
+    const navBase = { display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: '500' };
+    const navOn  = { background: 'rgba(255,255,255,0.09)', color: '#F0EDE8' };
+    const navOff = { background: 'transparent', color: '#948F89' };
+
+    const feedNavStyle     = Object.assign({}, navBase, (showFeed || showPlayer) ? navOn : navOff);
+    const queueNavStyle    = Object.assign({}, navBase, showQueueView ? navOn : navOff);
+    const channelsNavStyle = Object.assign({}, navBase, (showChannels || showAdd) ? navOn : navOff);
+
+    // Groups
+    const groupOrder = ['Science', 'Math', 'General'];
+    const byGroup = {};
+    s.channels.forEach(c => { if (!byGroup[c.group]) byGroup[c.group] = []; byGroup[c.group].push(c); });
+
+    // Sidebar items
+    const sidebarItems = [];
+    groupOrder.forEach(g => {
+      const chs = byGroup[g]; if (!chs || !chs.length) return;
+      sidebarItems.push({ key: 'g-' + g, isGroup: true, isChannel: false, name: g });
+      chs.forEach(ch => {
+        const unplayed = unplayedMap[ch.id] || 0;
+        const sel = s.selectedChannel === ch.id && (showFeed || showPlayer);
+        sidebarItems.push({
+          key: ch.id, isGroup: false, isChannel: true, name: ch.name, color: ch.color, unplayed,
+          showBadge: unplayed > 0,
+          itemStyle: { display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 8px 5px 14px', borderRadius: '6px', cursor: 'pointer', background: sel ? 'rgba(255,255,255,0.08)' : 'transparent', color: sel ? '#F0EDE8' : '#948F89', fontSize: '13px' },
+          dotStyle: { width: '7px', height: '7px', borderRadius: '50%', background: ch.color, flexShrink: 0 },
+          onSelect: () => this.setState({ selectedChannel: sel ? null : ch.id, view: 'feed' }),
+        });
+      });
+    });
+
+    // Feed videos
+    let feedVids = [...s.videos];
+    if (s.selectedChannel) feedVids = feedVids.filter(v => v.channelId === s.selectedChannel);
+    if (s.filter === 'unplayed') feedVids = feedVids.filter(v => !isWatched(v.id));
+
+    const feedVideos = feedVids.map(v => {
+      const ch = chMap[v.channelId];
+      const watched = isWatched(v.id);
+      const queued  = isQueued(v.id);
+      return Object.assign({}, v, {
+        channel: ch,
+        cardStyle: { display: 'flex', alignItems: 'center', gap: '12px', padding: '11px 20px', background: '#FFF', borderBottom: '1px solid #EDEBE7', opacity: watched ? 0.55 : 1 },
+        thumbStyle: { width: '136px', height: '76px', flexShrink: 0, background: 'linear-gradient(135deg,' + ch.color + '44 0%,' + ch.color + 'AA 100%)', borderRadius: '5px', position: 'relative', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+        titleStyle: { fontSize: '14px', fontWeight: '500', color: watched ? '#9A9790' : '#1A1917', lineHeight: '1.4', marginBottom: '5px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', cursor: 'pointer' },
+        metaStyle: { fontSize: '12px', color: '#8A8680', display: 'flex', alignItems: 'center' },
+        chNameStyle: { color: ch.color, fontWeight: '500' },
+        dotStyle: { width: '6px', height: '6px', borderRadius: '50%', background: watched ? 'transparent' : '#E06B3A', flexShrink: 0, alignSelf: 'flex-start', marginTop: '6px' },
+        queueBtnStyle: { fontSize: '11px', padding: '4px 9px', border: '1px solid #E0DDD8', borderRadius: '4px', cursor: 'pointer', whiteSpace: 'nowrap', background: queued ? '#F0EDE8' : '#FFF', color: queued ? '#6A6158' : '#3A3830', fontWeight: '500', fontFamily: 'inherit' },
+        watchBtnStyle: { fontSize: '11px', padding: '4px 9px', border: 'none', borderRadius: '4px', cursor: 'pointer', whiteSpace: 'nowrap', background: watched ? '#F0EDE8' : '#1A1917', color: watched ? '#6A6158' : '#FFF', fontWeight: '500', fontFamily: 'inherit' },
+        queueLabel: queued ? '✓ Queued' : '+ Queue',
+        watchLabel: watched ? '↺ Mark Unplayed' : '✓ Mark Played',
+        onPlay: () => this.setState({ nowPlaying: v.id, view: 'player' }),
+        onToggleWatched: () => { const w = new Set(s.watched); if (w.has(v.id)) w.delete(v.id); else w.add(v.id); this.setState({ watched: w }); },
+        onToggleQueue: () => { const q = isQueued(v.id) ? s.queue.filter(i => i !== v.id) : [...s.queue, v.id]; this.setState({ queue: q }); },
+      });
+    });
+
+    // Queue videos
+    const queueVideos = s.queue.map((id, idx) => {
+      const v = s.videos.find(vv => vv.id === id); if (!v) return null;
+      const ch = chMap[v.channelId];
+      const isNP = s.nowPlaying === id;
+      return Object.assign({}, v, {
+        channel: ch, idx: idx + 1, showNpBadge: isNP,
+        cardStyle: { display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 20px', background: isNP ? '#FFF9F6' : '#FFF', borderBottom: '1px solid #EDEBE7', borderLeft: isNP ? '3px solid #E06B3A' : '3px solid transparent' },
+        thumbStyle: { width: '90px', height: '50px', flexShrink: 0, borderRadius: '4px', background: 'linear-gradient(135deg,' + ch.color + '44 0%,' + ch.color + 'AA 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' },
+        onPlay: () => this.setState({ nowPlaying: id, view: 'player' }),
+        onRemove: () => this.setState({ queue: s.queue.filter(q => q !== id) }),
+      });
+    }).filter(Boolean);
+
+    // Channel grid
+    const channelGridItems = [];
+    groupOrder.forEach(g => {
+      const chs = byGroup[g]; if (!chs || !chs.length) return;
+      channelGridItems.push({ key: 'gh-' + g, isHeader: true, isCard: false, name: g });
+      chs.forEach(ch => {
+        const unplayed = unplayedMap[ch.id] || 0;
+        channelGridItems.push({
+          key: ch.id, isHeader: false, isCard: true, name: ch.name, handle: ch.handle, color: ch.color, unplayed, initial: ch.name[0], showBadge: unplayed > 0,
+          cardStyle: { display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', background: '#FFF', borderRadius: '8px', border: '1px solid #E5E2DC', cursor: 'pointer', marginBottom: '6px' },
+          avatarStyle: { width: '40px', height: '40px', borderRadius: '9px', background: ch.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: '700', flexShrink: 0 },
+          badgeStyle: { background: '#FEF0EB', color: '#C84A2A', borderRadius: '6px', padding: '2px 8px', fontSize: '11px', fontWeight: '600' },
+          onClick: () => this.setState({ selectedChannel: ch.id, view: 'feed' }),
+        });
+      });
+    });
+
+    // Player queue panel
+    const playerQueueVideos = s.queue.map(id => {
+      const v = s.videos.find(vv => vv.id === id); if (!v) return null;
+      const ch = chMap[v.channelId];
+      const isNP = s.nowPlaying === id;
+      return Object.assign({}, v, {
+        channel: ch,
+        cardStyle: { display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px', cursor: 'pointer', background: isNP ? '#EEE9E4' : 'transparent', borderBottom: '1px solid #E8E5E0' },
+        thumbStyle: { width: '72px', height: '40px', flexShrink: 0, borderRadius: '4px', background: 'linear-gradient(135deg,' + ch.color + '44 0%,' + ch.color + 'AA 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+        onPlay: () => this.setState({ nowPlaying: id }),
+      });
+    }).filter(Boolean);
+
+    // Now playing derived
+    const npVideoTitle    = npVideo   ? npVideo.title     : '';
+    const npVideoDuration = npVideo   ? npVideo.duration  : '';
+    const npVideoPublished= npVideo   ? npVideo.published : '';
+    const npChannelName   = npChannel ? npChannel.name    : '';
+    const npChannelInitial= npChannel ? npChannel.name[0] : '';
+    const npChannelAvatarStyle = npChannel ? { width: '24px', height: '24px', borderRadius: '6px', background: npChannel.color, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', fontSize: '11px', flexShrink: 0 } : {};
+
+    const filterUnplayedStyle = { padding: '4px 10px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: '500', background: s.filter === 'unplayed' ? '#1A1917' : 'transparent', color: s.filter === 'unplayed' ? '#F0EDE8' : '#7A7872' };
+    const filterAllStyle      = { padding: '4px 10px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: '500', background: s.filter === 'all'      ? '#1A1917' : 'transparent', color: s.filter === 'all'      ? '#F0EDE8' : '#7A7872' };
+
+    return {
+      // View
+      showFeed, showQueueView, showChannels, showAdd, showPlayer,
+      feedNavStyle, queueNavStyle, channelsNavStyle,
+      totalUnplayed, queueCount,
+      showUnplayedBadge: totalUnplayed > 0,
+      showQueueBadge: queueCount > 0,
+
+      // Feed
+      sidebarItems, feedVideos,
+      feedHeader: (s.selectedChannel && chMap[s.selectedChannel]) ? chMap[s.selectedChannel].name : 'Inbox',
+      hasSelectedChannel: !!s.selectedChannel,
+      emptyFeed: feedVideos.length === 0,
+      filterUnplayedStyle, filterAllStyle,
+
+      // Queue
+      queueVideos, emptyQueue: queueVideos.length === 0,
+
+      // Channels
+      channelGridItems,
+
+      // Player
+      npVideoTitle, npVideoDuration, npVideoPublished,
+      npChannelName, npChannelInitial, npChannelAvatarStyle,
+      showNpNext: !!npNextId,
+      playerQueueVideos,
+      npEmbedSrc: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      trueVal: true,
+
+      // Add channel
+      addUrl: s.addUrl, addGroup: s.addGroup,
+      showAddInput:   s.addStep === 'input',
+      showAddLoading: s.addStep === 'loading',
+      showAddPreview: s.addStep === 'preview',
+
+      // Handlers
+      setFeedView:       () => this.setState({ view: 'feed' }),
+      setQueueView:      () => this.setState({ view: 'queue' }),
+      setChannelsView:   () => this.setState({ view: 'channels', selectedChannel: null }),
+      setAddView:        () => this.setState({ view: 'add', addStep: 'input' }),
+      setFilterAll:      () => this.setState({ filter: 'all' }),
+      setFilterUnplayed: () => this.setState({ filter: 'unplayed' }),
+      clearChannel:      () => this.setState({ selectedChannel: null }),
+      closePlayer:       () => this.setState({ view: 'feed' }),
+      playNextInQueue:   () => { if (npNextId) this.setState({ nowPlaying: npNextId }); },
+      markNpWatched:     () => { if (npVideo) { const w = new Set(s.watched); w.add(npVideo.id); this.setState({ watched: w }); } },
+      setAddUrl:         (e) => this.setState({ addUrl: e.target.value }),
+      setAddGroup:       (e) => this.setState({ addGroup: e.target.value }),
+      lookupChannel: () => {
+        this.setState({ addStep: 'loading' });
+        setTimeout(() => this.setState({ addStep: 'preview' }), 1600);
+      },
+      confirmAdd: () => {
+        const newCh = { id: 'c_pe', name: 'Practical Engineering', handle: '@practicalengineering', group: s.addGroup, color: '#16A34A' };
+        const already = s.channels.find(c => c.id === 'c_pe');
+        this.setState({ channels: already ? s.channels : [...s.channels, newCh], view: 'channels', addStep: 'input', addUrl: '' });
+      },
+      cancelAdd: () => this.setState({ view: 'channels', addStep: 'input', addUrl: '' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

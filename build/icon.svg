@@ -1,0 +1,15 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1024" height="1024" rx="180" fill="#002D72"/>
+  <text
+    x="512"
+    y="512"
+    text-anchor="middle"
+    dominant-baseline="central"
+    font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+    font-weight="800"
+    font-size="300"
+    letter-spacing="-6"
+    fill="white"
+  >YT</text>
+  <rect x="362" y="640" width="300" height="22" rx="11" fill="#FF5910"/>
+</svg>

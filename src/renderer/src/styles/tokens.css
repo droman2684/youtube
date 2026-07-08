@@ -1,0 +1,21 @@
+:root {
+  --sidebar-bg: #17161a;
+  --sidebar-text: #948f89;
+  --sidebar-active: #f0ede8;
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.09);
+  --app-bg: #f4f3f0;
+  --surface: #ffffff;
+  --border: #e0ddd8;
+  --border-subtle: #edebe7;
+  --text-primary: #1a1917;
+  --text-secondary: #5a5850;
+  --text-muted: #8a8680;
+  --text-faint: #9a9790;
+  --accent-orange: #e06b3a;
+  --accent-green: #48b87a;
+  --text-on-dark: #f0ede8;
+  --danger-bg: #fef0eb;
+  --danger-text: #c84a2a;
+
+  --font-family: 'Inter', system-ui, sans-serif;
+}

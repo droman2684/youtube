@@ -1,0 +1,14 @@
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--app-bg);
+  font-family: var(--font-family);
+  user-select: none;
+}
+
+#root {
+  height: 100vh;
+}
